@@ -12,7 +12,7 @@ Negamax alpha-beta with a transposition table keyed on the masks, side, and quie
 
 ## Verification
 
-Move generation was cross-checked against an independent rank-and-file reference on the start position and 4,000 random positions for both sides (8,002 positions, zero mismatches), covering compulsory captures, multi-jumps, and crowning; applying moves was checked on 2,000 random positions (zero mismatches). Practice trial 0 (kit `grade-local`, process driver, Python 3.13) finished 24 games at Elo 1229 — 3 wins, 16 draws, 5 losses — replay matched byte for byte, zero model calls, no move near the 10-second limit and the clock comfortably inside 360 seconds.
+Move generation was cross-checked against an independent rank-and-file reference on the start position and 4,000 random positions for both sides (8,002 positions, zero mismatches), covering compulsory captures, multi-jumps, and crowning; applying moves was checked on 2,000 random positions (zero mismatches). Practice trials 0–2 (kit `grade-local`, process driver, Python 3.13) each finished 24 games at mean Elo 1217 (90% interval 1190–1244), every replay matched byte for byte, zero model calls, no move near the 10-second limit and the clock comfortably inside 360 seconds.
 
 ## Run it
 
