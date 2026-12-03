@@ -1,5 +1,5 @@
 import json,os,urllib.request
-MATE=100000;NB=8000
+MATE=100000;NB=12000
 STEP=[-1]*128;JUMP=[-1]*128;NM=['']*32;PM=[0]*32;PK=[0]*32
 ADV=(0,0,2,4,7,11,16,0);DR=((1,-1),(1,1),(-1,-1),(-1,1))
 for q in range(32):
