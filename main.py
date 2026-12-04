@@ -1,7 +1,8 @@
 import json,os,urllib.request
 MATE=100000;NB=16000
-STEP=[-1]*128;JUMP=[-1]*128;NM=['']*32;PM=[0]*32;PK=[0]*32
-ADV=(0,0,2,4,7,11,16,0);DR=((1,-1),(1,1),(-1,-1),(-1,1))
+STEP=[-1]*128;JUMP=[-1]*128;NM=['']*32
+DR=((1,-1),(1,1),(-1,-1),(-1,1))
+W=[ord(c)+40 for c in ";D@D<<<;=AA>@CC?BFFCGJJFKLLL<<<;TZ]WZ`]WZ`c]`fc]]cf`]c`ZW]`ZW]ZT"];WM=W[:32];WK=W[32:];TP=0
 for q in range(32):
  r=q>>2;f=(q&3)*2+(r&1);NM[q]='abcdefgh'[f]+str(r+1)
  for d in range(4):
@@ -9,8 +10,6 @@ for q in range(32):
   if 0<=a<8 and 0<=b<8:
    STEP[q*4+d]=a*4+(b>>1);a+=DR[d][0];b+=DR[d][1]
    if 0<=a<8 and 0<=b<8:JUMP[q*4+d]=a*4+(b>>1)
- PM[q]=ADV[r]+(3 if 2<=r<=5 and 2<=f<=5 else 0)-(f==0 or f==7)+(8 if r==0 and f in(2,6) else 4 if r==0 and f==4 else 0)
- PK[q]=3*(min(f,7-f)+min(r,7-r))-6
 class Ab(Exception):pass
 TT={};NOD=0;LIM=0;HS=[0]*2048
 def jumps(st,sq,kg,f0,f1,oc,th,tk,ph,mv,s):
@@ -21,7 +20,7 @@ def jumps(st,sq,kg,f0,f1,oc,th,tk,ph,mv,s):
   md=STEP[sq*4+d]
   if not th>>md&1:continue
   an=True;nt=tk|1<<md;np=ph+(ln,)
-  if not kg and (ln>=28 if s==0 else ln<4):mv.append((st|ln<<5|1024,nt,np))
+  if not kg and ln>>2==7-7*s:mv.append((st|ln<<5|1024,nt,np))
   else:jumps(st,ln,kg,f0,f1,oc&~(1<<md),th&~(1<<md),nt,np,mv,s)
  if not an and tk:mv.append((st|sq<<5,tk,ph))
 def gen(B,W,K,s):
@@ -29,12 +28,12 @@ def gen(B,W,K,s):
  m=us
  while m:
   l=m&-m;q=l.bit_length()-1;m^=l;kg=K>>q&1
-  f0=0 if kg or s==0 else 2;f1=3 if kg or s==1 else 1
+  f0=2*(not kg and s);f1=1+2*(kg or s)
   jumps(q,q,kg,f0,f1,oc^l,th,0,(q,),mv,s)
   for d in range(f0,f1+1):
    t=STEP[q*4+d]
    if t>=0 and not oc>>t&1:
-    cr=1024 if not kg and (t>=28 if s==0 else t<4) else 0
+    cr=1024 if not kg and t>>2==7-7*s else 0
     qm.append((q|t<<5|cr,0,(q,t)))
  return (mv,1) if mv else (qm,0)
 def domv(B,W,K,s,mv):
@@ -50,37 +49,44 @@ def evl(B,W,K,s):
  for m,sg in ((B,1),(W,-1)):
   while m:
    l=m&-m;q=l.bit_length()-1;m^=l;qq=q if sg>0 else 31-q
-   if K>>q&1:mt+=sg*130;ps+=sg*PK[qq]
-   else:mt+=sg*100;ps+=sg*PM[qq]
- sc=mt+ps+int(mt*(24-(B|W).bit_count())/96)
- return sc if s==0 else -sc
+   if K>>q&1:ps+=sg*WK[qq];mt+=sg*130
+   else:ps+=sg*WM[qq];mt+=sg*100
+ sc=ps+mt*(24-(B|W).bit_count())//96
+ return (sc if s==0 else -sc)+TP
 def neg(B,W,K,s,qu,dp,al,be,pl):
  global NOD
  NOD+=1
  if LIM and NOD>=LIM:raise Ab
  if qu>=40:return 0
- mv,cap=gen(B,W,K,s)
- if not mv:return -MATE+pl
- if dp<=0 and not cap:return evl(B,W,K,s)
  key=(B,W,K,s,qu);e=TT.get(key);tm=-1;tc=0
  if e:
   tm=e[3];tc=e[4]
   if e[0]>=dp:
-   sc=e[1]-pl*(e[1]>MATE-200)+pl*(e[1]<-MATE+200)
+   sc=e[1]
    if e[2]==0 or e[2]==1 and sc>=be or e[2]==2 and sc<=al:return sc
- mv.sort(key=lambda x:(x[0]==tm and x[1]==tc,x[1]>0,x[1].bit_count(),x[0]&1024>0,HS[s*1024+(x[0]&1023)]),reverse=True)
- a0=al;a=al;best=-MATE-1;bm=mv[0]
+ mv,cap=gen(B,W,K,s)
+ if not mv:return -MATE+pl
+ if dp<=0 and not cap:return evl(B,W,K,s)
+ mv.sort(key=lambda x:(x[0]==tm and x[1]==tc,x[1].bit_count(),x[0]&1024>0,HS[s*1024+(x[0]&1023)]),reverse=True)
+ a0=al;a=al;best=-MATE-1;bm=mv[0];i=0
  for x in mv:
   B2,W2,K2,s2=domv(B,W,K,s,x)
   q2=0 if x[1] else qu+1
-  v=-neg(B2,W2,K2,s2,q2,dp-1,-be,-a,pl+1)
+  if i==0:
+   v=-neg(B2,W2,K2,s2,q2,dp-1,-be,-a,pl+1)
+  else:
+   r=(i>3)*(dp>2)*(not x[1])*(x[0]&1024==0)
+   v=-neg(B2,W2,K2,s2,q2,dp-1-r,-a-1,-a,pl+1)
+   if v>a:
+    v=-neg(B2,W2,K2,s2,q2,dp-1,-be,-a,pl+1)
+  i+=1
   if v>best:best=v;bm=x
   if v>a:a=v
   if a>=be:
    if not x[1] and not x[0]&1024:HS[s*1024+(x[0]&1023)]+=dp*dp+1
    break
  fl=2*(best<=a0)+(best>=be)
- TT[key]=(dp,best+pl*(best>MATE-200)-pl*(best<-MATE+200),fl,bm[0],bm[1])
+ TT[key]=(dp,best,fl,bm[0],bm[1])
  return best
 def root(B,W,K,s,qu,rm):
  global NOD,LIM,TT
